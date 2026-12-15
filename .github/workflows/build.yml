@@ -53,13 +53,13 @@ jobs:
           EOF
           for attr in icon roundIcon; do
             NAME=$(grep -o "android:$attr=\"@mipmap/[^\"]*\"" $MANIFEST | head -1 | sed 's|.*@mipmap/||; s|"||')
-            [ -n "$NAME" ] && cp /tmp/adaptive.xml "$RES/mipmap-anydpi-v26/$NAME.xml"
+            if [ -n "$NAME" ]; then cp /tmp/adaptive.xml "$RES/mipmap-anydpi-v26/$NAME.xml"; fi
           done
           [ -f $RES/mipmap-anydpi-v26/ic_launcher.xml ] || cp /tmp/adaptive.xml $RES/mipmap-anydpi-v26/ic_launcher.xml
 
           # 3. Акцентные цвета (фиолетовый) — только если в проекте есть такие цвета
           for f in $(find $RES -name 'colors*.xml'); do
-            sed -i -E 's|(<color name="[^"]*(primary|accent|seed)[^"]*">)#[0-9A-Fa-f]{6,8}(</color>)|\1#7C4DFF\3|I' "$f"
+            sed -i -E 's@(<color name="[^"]*(primary|accent|seed)[^"]*">)#[0-9A-Fa-f]{6,8}(</color>)@\1#7C4DFF\3@gI' "$f"
           done
 
       - name: Accept licenses
