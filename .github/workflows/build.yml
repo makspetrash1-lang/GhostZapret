@@ -12,6 +12,56 @@ jobs:
         with:
           distribution: temurin
           java-version: 17
+
+      - name: GhostVPN branding
+        run: |
+          RES=app/src/main/res
+          MANIFEST=app/src/main/AndroidManifest.xml
+
+          # 1. Название приложения
+          for f in $(grep -rl 'name="app_name"' $RES --include=strings.xml); do
+            sed -i 's|\(<string name="app_name"[^>]*>\)[^<]*\(</string>\)|\1GhostVPN\2|' "$f"
+          done
+
+          # 2. Иконка-привидение
+          mkdir -p $RES/drawable $RES/values $RES/mipmap-anydpi-v26
+          cat > $RES/values/ghost_icon_colors.xml <<'EOF'
+          <?xml version="1.0" encoding="utf-8"?>
+          <resources>
+              <color name="ghost_bg">#1B1033</color>
+          </resources>
+          EOF
+          cat > $RES/drawable/ghost_fg.xml <<'EOF'
+          <?xml version="1.0" encoding="utf-8"?>
+          <vector xmlns:android="http://schemas.android.com/apk/res/android"
+              android:width="108dp" android:height="108dp"
+              android:viewportWidth="108" android:viewportHeight="108">
+              <path android:fillColor="#F3EEFF"
+                  android:pathData="M54,28 C44,28 36,36 36,46 L36,74 L42,69 L48,76 L54,69 L60,76 L66,69 L72,74 L72,46 C72,36 64,28 54,28 Z"/>
+              <path android:fillColor="#1B1033"
+                  android:pathData="M44.5,48 a3.5,3.5 0 1,0 7,0 a3.5,3.5 0 1,0 -7,0 Z"/>
+              <path android:fillColor="#1B1033"
+                  android:pathData="M56.5,48 a3.5,3.5 0 1,0 7,0 a3.5,3.5 0 1,0 -7,0 Z"/>
+          </vector>
+          EOF
+          cat > /tmp/adaptive.xml <<'EOF'
+          <?xml version="1.0" encoding="utf-8"?>
+          <adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
+              <background android:drawable="@color/ghost_bg"/>
+              <foreground android:drawable="@drawable/ghost_fg"/>
+          </adaptive-icon>
+          EOF
+          for attr in icon roundIcon; do
+            NAME=$(grep -o "android:$attr=\"@mipmap/[^\"]*\"" $MANIFEST | head -1 | sed 's|.*@mipmap/||; s|"||')
+            [ -n "$NAME" ] && cp /tmp/adaptive.xml "$RES/mipmap-anydpi-v26/$NAME.xml"
+          done
+          [ -f $RES/mipmap-anydpi-v26/ic_launcher.xml ] || cp /tmp/adaptive.xml $RES/mipmap-anydpi-v26/ic_launcher.xml
+
+          # 3. Акцентные цвета (фиолетовый) — только если в проекте есть такие цвета
+          for f in $(find $RES -name 'colors*.xml'); do
+            sed -i -E 's|(<color name="[^"]*(primary|accent|seed)[^"]*">)#[0-9A-Fa-f]{6,8}(</color>)|\1#7C4DFF\3|I' "$f"
+          done
+
       - name: Accept licenses
         run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses || true
       - name: Build
@@ -22,3 +72,4 @@ jobs:
         with:
           name: apk
           path: app/build/outputs/apk/**/*.apk
+          
